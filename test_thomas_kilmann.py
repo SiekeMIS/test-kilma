@@ -561,7 +561,11 @@ def crear_pdf_en_carpeta(puntajes, nombre):
     """Genera el PDF en la carpeta 'resultados_TKI' (junto al programa, o en la carpeta personal)."""
     seguro = re.sub(r"[^\w\-]+", "_", nombre).strip("_")[:30] or "resultado"
     archivo = f"TKI_{seguro}_{datetime.now():%Y%m%d_%H%M%S}.pdf"
-    candidatas = [Path(__file__).resolve().parent / "resultados_TKI",
+    if getattr(sys, "frozen", False):  # ejecutable (.exe): carpeta donde está el .exe
+        base = Path(sys.executable).resolve().parent
+    else:
+        base = Path(__file__).resolve().parent
+    candidatas = [base / "resultados_TKI",
                   Path.home() / "resultados_TKI"]
     for carpeta in candidatas:
         try:
@@ -575,6 +579,12 @@ def crear_pdf_en_carpeta(puntajes, nombre):
 # ---------------------------------------------------------------------------
 # INTERFAZ GRÁFICA
 # ---------------------------------------------------------------------------
+
+def ruta_recurso(nombre):
+    """Ubica un archivo incluido junto al programa (también dentro del .exe)."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return str(base / nombre)
+
 
 def elegir_fuente():
     disponibles = set(tkfont.families())
@@ -647,6 +657,10 @@ class App(tk.Tk):
         self.geometry("920x740")
         self.minsize(840, 680)
         self.configure(bg=FONDO)
+        try:  # ícono de la ventana y de la barra de tareas
+            self.iconbitmap(ruta_recurso("Scotest.ico"))
+        except Exception:  # noqa  (p. ej. en Linux/Mac el .ico no se admite)
+            pass
         fam = elegir_fuente()
         self.f = {
             "titulo": (fam, 28, "bold"), "h2": (fam, 17, "bold"), "texto": (fam, 12),
